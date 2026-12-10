@@ -16,7 +16,7 @@
 <body>
 <div class="wrap">
 <header class="top">
- <div class="brand"><div class="mark">⌁</div><div><div class="eyebrow">Threat intelligence · daily</div><h1>Radar de Vulnerabilidades</h1><p class="sub">As 10 CVEs mais relevantes publicadas nas últimas 24 horas</p></div></div>
+ <div class="brand"><div class="mark">⌁</div><div><div class="eyebrow">Threat intelligence · daily</div><h1>Radar de Vulnerabilidades</h1><p class="sub">Top 10 de risco + todos os alertas publicados nas últimas 24 horas</p></div></div>
  <div class="actions"><button class="btn" id="csv">Exportar CSV</button><button class="btn primary" id="refresh">↻ Atualizar agora</button></div>
 </header>
 <div class="status"><span class="dot" id="dot"></span><span id="status">Aguardando consulta às fontes oficiais…</span><span class="pill">Janela móvel: 24h</span></div>
@@ -32,15 +32,21 @@
   <input id="search" placeholder="Buscar CVE, fabricante, produto ou descrição…">
   <select id="severity"><option value="all">Todas as severidades</option><option value="CRITICAL">Crítica</option><option value="HIGH">Alta</option><option value="MEDIUM">Média</option><option value="LOW">Baixa</option><option value="UNKNOWN">Sem CVSS</option></select>
   <select id="scope"><option value="all">Todas as categorias</option><option value="infra">Infra / Cloud</option><option value="network">Rede / Segurança</option><option value="os">SO / Plataforma</option></select>
-  <select id="vendorFilter"><option value="all">Todos os fabricantes</option><option value="Cisco">Cisco</option><option value="Microsoft">Microsoft</option><option value="Broadcom / VMware">Broadcom / VMware</option><option value="Linux">Linux (geral)</option><option value="Ubuntu">Ubuntu</option><option value="Debian">Debian</option><option value="Red Hat">Red Hat</option></select>
+  <select id="vendorFilter"><option value="all">Todos os fabricantes</option><option value="Cisco">Cisco</option><option value="Microsoft">Microsoft</option><option value="Broadcom / VMware">Broadcom / VMware</option><option value="Linux">Linux (geral)</option><option value="Ubuntu">Ubuntu</option><option value="Debian">Debian</option><option value="Red Hat">Red Hat</option><option value="Broadcom / VMware">Broadcom / VMware</option></select>
  </div>
  <div class="table-wrap"><table><thead><tr><th>#</th><th>CVE / descrição</th><th>CVSS</th><th>Fabricante / produto</th><th>Exploração</th><th>Publicação</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Carregando dados das fontes oficiais…</td></tr></tbody></table></div>
  <div class="notice"><b>Critério de priorização:</b> exploração confirmada no CISA KEV recebe prioridade máxima; em seguida, CVSS, menção a ransomware e presença de exploit público. A posição no ranking é uma pontuação de triagem deste painel, não uma classificação oficial do NIST.</div>
 </section>
 <section class="panel">
+ <div class="panel-head"><h2>Todos os alertas do dia — últimas 24 horas</h2><span class="small" id="dayCount">0 alertas</span></div>
+ <div class="filters"><input id="daySearch" placeholder="Buscar em todos os alertas do dia por CVE, fabricante ou descrição…"></div>
+ <div class="table-wrap"><table><thead><tr><th>#</th><th>CVE / descrição</th><th>CVSS</th><th>Fabricante / produto</th><th>Exploração</th><th>Publicação</th></tr></thead><tbody id="dayRows"><tr><td colspan="6" class="empty">Carregando alertas das últimas 24 horas…</td></tr></tbody></table></div>
+ <div class="small" style="margin-top:10px">Esta lista contém todas as CVEs retornadas pela NVD na janela móvel de 24 horas. O ranking acima continua limitado às 10 mais prioritárias.</div>
+</section>
+<section class="panel">
  <div class="panel-head"><h2>Alertas oficiais dos fabricantes</h2><span class="small" id="advisoryUpdated">Consultando feeds…</span></div>
  <div class="source-status" id="sourceStatus"></div>
- <div class="filters"><select id="advisoryVendor"><option value="all">Todos os fabricantes</option><option value="Cisco">Cisco</option><option value="Microsoft">Microsoft</option><option value="Ubuntu">Ubuntu</option><option value="Debian">Debian</option><option value="Red Hat">Red Hat</option></select><span class="small">Avisos oficiais recentes; podem incluir itens sem CVE.</span></div>
+ <div class="filters"><select id="advisoryVendor"><option value="all">Todos os fabricantes</option><option value="Cisco">Cisco</option><option value="Microsoft">Microsoft</option><option value="Ubuntu">Ubuntu</option><option value="Debian">Debian</option><option value="Red Hat">Red Hat</option><option value="Broadcom / VMware">Broadcom / VMware</option></select><span class="small">Avisos oficiais recentes; podem incluir itens sem CVE.</span></div>
  <div class="advisory-list" id="advisoryRows"><div class="empty">Carregando alertas…</div></div>
  <div class="notice"><b>Broadcom / VMware:</b> CVEs desses produtos continuam identificadas pela NVD. Os avisos VMSA/Broadcom são referenciados no portal oficial; não foi incluído um feed público RSS estável nessa integração. Notificações personalizadas do Broadcom Support podem exigir conta com direitos de suporte.</div>
 </section>
@@ -59,7 +65,7 @@
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let allItems=[], lastUpdate=null, advisoryItems=[];
+let allItems=[], dayItems=[], lastUpdate=null, advisoryItems=[];
 const KEV_URL='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
 const NVD_URL='https://services.nvd.nist.gov/rest/json/cves/2.0';
 const fmtDate=d=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(d);
@@ -98,17 +104,23 @@ function category(x){
  if(/vmware|vsphere|esxi|cloud|aws|azure|google|kubernetes|docker|veeam|backup|hypervisor|storage/.test(s))return'infra';
  return'other';
 }
+function filterItems(items, query){
+ const q=query.toLowerCase(),sev=$('severity').value,scope=$('scope').value,vf=$('vendorFilter').value;
+ return items.filter(x=>(sev==='all'||x.severity===sev)&&(scope==='all'||category(x)===scope)&&(vf==='all'||(vf==='Broadcom / VMware'?/vmware|broadcom/.test((x.vendor+' '+x.product).toLowerCase()):vf==='Linux'?/linux|ubuntu|debian|red hat/.test((x.vendor+' '+x.product).toLowerCase()):(x.vendor+' '+x.product).toLowerCase().includes(vf.toLowerCase())))&&(!q||(x.id+' '+x.vendor+' '+x.product+' '+x.desc).toLowerCase().includes(q)));
+}
+function rowHtml(x,i){
+ const badge=x.severity.toLowerCase(),score=x.score==null?'—':x.score.toFixed(1);
+ const prod=x.vendor+(x.product?' · '+x.product:'');
+ const kev=x.kev?'<span class="kev">● CISA KEV</span>':'<span class="small">Não listado no KEV</span>';
+ const links=refs(x.raw).map(r=>`<a href="${r.url}" target="_blank" rel="noopener">referência</a>`).join(' · ');
+ return `<tr><td class="rank">${i+1}</td><td><a class="cve" href="https://nvd.nist.gov/vuln/detail/${x.id}" target="_blank" rel="noopener">${x.id}</a><div class="meta"><span class="sev ${badge}">${sevLabel(x.severity)}</span> ${x.ransomware?'<span class="tag">Ransomware</span>':''} ${x.exploit?'<span class="tag">Exploit público citado</span>':''}</div><div class="desc">${escapeHtml(x.desc.slice(0,340))}${x.desc.length>340?'…':''}</div><div class="meta">${links}</div></td><td><div class="score">${score}</div><div class="meta">${x.version?'CVSS '+x.version:''}</div><div class="bar"><i style="width:${x.score??0}%"></i></div></td><td><b>${escapeHtml(prod||'Produto não identificado')}</b></td><td>${kev}</td><td class="small">${fmtDate(new Date(x.published))}</td></tr>`;
+}
 function render(){
- const q=$('search').value.toLowerCase(),sev=$('severity').value,scope=$('scope').value;
- const vf=$('vendorFilter').value;
- const filtered=allItems.filter(x=>(sev==='all'||x.severity===sev)&&(scope==='all'||category(x)===scope)&&(vf==='all'||(vf==='Broadcom / VMware'?/vmware|broadcom/.test((x.vendor+' '+x.product).toLowerCase()):vf==='Linux'?/linux|ubuntu|debian|red hat/.test((x.vendor+' '+x.product).toLowerCase()):(x.vendor+' '+x.product).toLowerCase().includes(vf.toLowerCase())))&&(!q||(x.id+' '+x.vendor+' '+x.product+' '+x.desc).toLowerCase().includes(q)));
- $('rows').innerHTML=filtered.length?filtered.map((x,i)=>{
-  const badge=x.severity.toLowerCase(),score=x.score==null?'—':x.score.toFixed(1);
-  const prod=x.vendor+(x.product?' · '+x.product:'');
-  const kev=x.kev?'<span class="kev">● CISA KEV</span>':'<span class="small">Não listado no KEV</span>';
-  const links=refs(x.raw).map(r=>`<a href="${r.url}" target="_blank" rel="noopener">referência</a>`).join(' · ');
-  return `<tr><td class="rank">${i+1}</td><td><a class="cve" href="https://nvd.nist.gov/vuln/detail/${x.id}" target="_blank" rel="noopener">${x.id}</a><div class="meta"><span class="sev ${badge}">${sevLabel(x.severity)}</span> ${x.ransomware?'<span class="tag">Ransomware</span>':''} ${x.exploit?'<span class="tag">Exploit público citado</span>':''}</div><div class="desc">${escapeHtml(x.desc.slice(0,340))}${x.desc.length>340?'…':''}</div><div class="meta">${links}</div></td><td><div class="score">${score}</div><div class="meta">${x.version?'CVSS '+x.version:''}</div><div class="bar"><i style="width:${x.score??0}%"></i></div></td><td><b>${escapeHtml(prod||'Produto não identificado')}</b></td><td>${kev}</td><td class="small">${fmtDate(new Date(x.published))}</td></tr>`;
- }).join(''):'<tr><td colspan="6" class="empty">Nenhum resultado corresponde aos filtros.</td></tr>';
+ const filtered=filterItems(allItems,$('search').value);
+ $('rows').innerHTML=filtered.length?filtered.map(rowHtml).join(''):'<tr><td colspan="6" class="empty">Nenhum resultado corresponde aos filtros.</td></tr>';
+ const dayFiltered=filterItems(dayItems,$('daySearch').value);
+ $('dayRows').innerHTML=dayFiltered.length?dayFiltered.map(rowHtml).join(''):'<tr><td colspan="6" class="empty">Nenhum alerta corresponde à busca e aos filtros.</td></tr>';
+ $('dayCount').textContent=`${dayFiltered.length} de ${dayItems.length} alertas`;
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderAdvisories(){
@@ -144,11 +156,12 @@ async function load(){
    const product=kv?.product||prods.join(', ');
    return {id,score:cv.score,version:cv.version,severity:severity(cv.score),desc:description(c),published:c.published,modified:c.lastModified,kev:!!kv,ransomware:kv?.knownRansomwareCampaignUse==='Known',exploit,vendor,product,raw:c};
   });
-  allItems=transformed.sort((a,b)=>risk(b)-risk(a)||new Date(b.published)-new Date(a.published)).slice(0,10);
+  dayItems=transformed.sort((a,b)=>risk(b)-risk(a)||new Date(b.published)-new Date(a.published));
+  allItems=dayItems.slice(0,10);
   metric('total',nvdOk?(nd.totalResults??transformed.length):'—');
   metric('critical',nvdOk?transformed.filter(x=>x.severity==='CRITICAL').length:'—');
   metric('high',nvdOk?transformed.filter(x=>x.severity==='HIGH').length:'—');
-  metric('kev',kevOk?allItems.filter(x=>x.kev).length:'—');
+  metric('kev',kevOk?dayItems.filter(x=>x.kev).length:'—');
   const start=new Date(payload.window?.start||Date.now()-86400000),end=new Date(payload.window?.end||Date.now());
   $('range').textContent=fmtDate(start)+' — '+fmtDate(end);
   lastUpdate=new Date();
@@ -157,6 +170,8 @@ async function load(){
   if(!nvdOk){$('rows').innerHTML=`<tr><td colspan="6" class="empty error">NVD indisponível: ${escapeHtml(payload.nvd?.error||'erro não informado')}. ${kevOk?'A CISA KEV foi consultada, mas o catálogo não substitui a lista de novas CVEs.':''}</td></tr>`;}
   else if(!transformed.length){$('rows').innerHTML='<tr><td colspan="6" class="empty">Nenhuma CVE foi publicada na janela móvel de 24 horas.</td></tr>';}
   else render();
+  if(!nvdOk){$('dayRows').innerHTML=`<tr><td colspan="6" class="empty error">NVD indisponível: ${escapeHtml(payload.nvd?.error||'erro não informado')}</td></tr>`;$('dayCount').textContent='Indisponível';}
+  else if(!transformed.length){$('dayRows').innerHTML='<tr><td colspan="6" class="empty">Nenhuma CVE foi publicada na janela móvel de 24 horas.</td></tr>';$('dayCount').textContent='0 alertas';}
   $('dot').style.background=notes.length?'#ffad5c':'var(--green)';
   if(notes.length)$('status').classList.add('error');
   $('rows').classList.remove('loading');
@@ -166,12 +181,12 @@ async function load(){
   $('rows').innerHTML=`<tr><td colspan="6" class="empty error">${escapeHtml(e.message)}<br><br>Confirme se a pasta netlify/functions foi publicada junto com index.html e netlify.toml.</td></tr>`;
  }finally{$('refresh').disabled=false;$('refresh').textContent='↻ Atualizar agora'}
 }
-$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('severity').addEventListener('change',render);$('scope').addEventListener('change',render);$('vendorFilter').addEventListener('change',render);$('advisoryVendor').addEventListener('change',renderAdvisories);
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('daySearch').addEventListener('input',render);$('severity').addEventListener('change',render);$('scope').addEventListener('change',render);$('vendorFilter').addEventListener('change',render);$('advisoryVendor').addEventListener('change',renderAdvisories);
 $('csv').addEventListener('click',()=>{
  const head=['CVE','CVSS','Severidade','CISA KEV','Ransomware','Fabricante','Produto','Publicação','Descrição','NVD URL'];
- const rows=allItems.map(x=>[x.id,x.score??'',sevLabel(x.severity),x.kev?'Sim':'Não',x.ransomware?'Sim':'Não',x.vendor,x.product,x.published,x.desc,'https://nvd.nist.gov/vuln/detail/'+x.id]);
+ const rows=dayItems.map(x=>[x.id,x.score??'',sevLabel(x.severity),x.kev?'Sim':'Não',x.ransomware?'Sim':'Não',x.vendor,x.product,x.published,x.desc,'https://nvd.nist.gov/vuln/detail/'+x.id]);
  const csv=[head,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='radar-vulnerabilidades.csv';a.click();URL.revokeObjectURL(a.href);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='radar-vulnerabilidades-ultimas-24h.csv';a.click();URL.revokeObjectURL(a.href);
 });
 load();setInterval(()=>{load();},6*60*60*1000);setInterval(loadAdvisories,6*60*60*1000);
 </script>

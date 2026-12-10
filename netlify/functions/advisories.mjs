@@ -1,3 +1,5 @@
+const BROADCOM_SEGMENTS = ['VC']; // VMware Cloud Foundation / VMware security advisories
+const BROADCOM_API = 'https://support.broadcom.com/web/ecx/security-advisory/-/securityadvisory/';
 const SOURCES = [
   { vendor: 'Cisco', category: 'Rede / Segurança', url: 'https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml', sourceUrl: 'https://sec.cloudapps.cisco.com/security/center/rss.x?i=44' },
   { vendor: 'Microsoft', category: 'Sistemas / Cloud', url: 'https://api.msrc.microsoft.com/update-guide/rss', sourceUrl: 'https://msrc.microsoft.com/update-guide' },
@@ -26,6 +28,39 @@ function parse(xml, source) {
     return { vendor: source.vendor, category: source.category, title, link, date, description: description.slice(0, 900), cves: ids, source: source.sourceUrl };
   }).filter(x => x.title && x.link);
 }
+async function fetchBroadcom() {
+  const collected = [];
+  const errors = [];
+  for (const segment of BROADCOM_SEGMENTS) {
+    try {
+      const response = await fetch(BROADCOM_API, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pageNumber: 0, pageSize: 50, searchVal: '', segment,
+          sortInfo: { column: 'published', order: 'DESC' } }),
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      const list = payload?.data?.list || payload?.data?.content || [];
+      if (!Array.isArray(list)) throw new Error('Formato inesperado na resposta Broadcom');
+      for (const row of list) {
+        const title = row.title || row.subject || row.advisoryTitle || '';
+        const link = row.notificationUrl || row.url || (row.notificationId ? `https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/${row.notificationId}` : '');
+        const cves = [...new Set(String(row.affectedCve || row.cves || '').match(/CVE-\d{4}-\d{4,}/g) || [])];
+        if (!title || !link) continue;
+        collected.push({ vendor: 'Broadcom / VMware', category: 'Virtualização / Cloud', title,
+          link, date: row.published || row.updated || '',
+          description: [row.severity, row.status, row.supportProducts, row.affectedCve].filter(Boolean).join(' · ').slice(0,900),
+          cves, source: 'https://support.broadcom.com/web/ecx/security-advisory?segment=VC',
+          severity: row.severity || '', status: row.status || '', cvss: row.cvss || '' });
+      }
+    } catch (e) { errors.push(e.message); }
+  }
+  if (!collected.length) throw new Error(errors.join('; ') || 'Nenhum aviso Broadcom retornado');
+  return collected;
+}
+
 export default async () => {
   const results = await Promise.all(SOURCES.map(async source => {
     try {
@@ -39,6 +74,12 @@ export default async () => {
       return { vendor: source.vendor, ok: false, count: 0, error: e.message, items: [] };
     }
   }));
+  try {
+    const items = await fetchBroadcom();
+    results.push({ vendor: 'Broadcom / VMware', ok: true, count: items.length, items });
+  } catch (e) {
+    results.push({ vendor: 'Broadcom / VMware', ok: false, count: 0, error: e.message, items: [] });
+  }
   const items = results.flatMap(x => x.items).sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
   return new Response(JSON.stringify({ updatedAt: new Date().toISOString(), sources: results.map(({items,...s}) => s), items }), {
     status: 200,
