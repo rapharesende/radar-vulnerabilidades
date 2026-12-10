@@ -1,0 +1,23 @@
+RADAR DE VULNERABILIDADES — DEPLOY NETLIFY
+
+Estrutura:
+- public/index.html: interface do dashboard
+- netlify/functions/vulnerabilities.mjs: proxy server-side para NVD e CISA KEV
+- netlify.toml: configuração de publicação e functions
+
+IMPORTANTE
+Esta versão precisa ser publicada como projeto Netlify com processamento de Functions. Não publique apenas o conteúdo da pasta public, pois isso disponibilizaria somente o HTML estático.
+
+Opção recomendada: conectar este projeto a um repositório GitHub e importar o repositório no Netlify. Mantenha a raiz do repositório contendo netlify.toml, a pasta public e a pasta netlify.
+
+Alternativa usando Netlify CLI:
+1. Instale Node.js LTS.
+2. Instale a CLI: npm install -g netlify-cli
+3. Extraia o ZIP e entre na pasta radar-netlify.
+4. Execute: netlify login
+5. Vincule ao site existente: netlify link
+6. Publique: netlify deploy --prod
+
+A função ficará disponível em /.netlify/functions/vulnerabilities.
+
+Opcional: configure NVD_API_KEY nas variáveis de ambiente do site Netlify para elevar o limite de consultas da NVD. A função também funciona sem essa chave, sujeita aos limites públicos da NVD.
