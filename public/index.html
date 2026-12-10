@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Radar de Vulnerabilidades | TI Security</title>
+<style>
+:root{color-scheme:dark;--bg:#080e19;--panel:#111b2b;--panel2:#162337;--line:#25364d;--text:#e8eef7;--muted:#91a2b8;--cyan:#58c7d8;--red:#ff657a;--orange:#ffad5c;--yellow:#f3d36a;--green:#63d6a2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#14243b 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+.wrap{max-width:1440px;margin:auto;padding:28px 24px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:24px}.brand{display:flex;gap:13px;align-items:center}.mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#1d9bb2,#2755a4);display:grid;place-items:center;font-size:22px;box-shadow:0 8px 28px #0c8ba333}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--cyan);font-weight:800;text-transform:uppercase}.brand h1{font-size:22px;line-height:1.15;margin:2px 0 0}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn,select,input{border:1px solid var(--line);background:#111c2d;color:var(--text);border-radius:9px;padding:10px 13px;font:inherit}.btn{cursor:pointer;font-weight:700}.btn.primary{background:#167c91;border-color:#229bb0}.btn:hover{filter:brightness(1.15)}.sub{color:var(--muted);margin:4px 0 0}.status{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin:0 0 18px}.dot{width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 10px #63d6a288}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:17px}.metric,.panel{background:linear-gradient(145deg,#121e30,#0e1827);border:1px solid var(--line);border-radius:15px}.metric{padding:17px 18px}.metric .label{color:var(--muted);font-size:12px}.metric .num{font-size:30px;font-weight:800;letter-spacing:-.04em;margin-top:3px}.metric .hint{font-size:11px;color:var(--muted)}.num.red{color:var(--red)}.num.orange{color:var(--orange)}.num.cyan{color:var(--cyan)}.panel{padding:18px;margin-top:14px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.panel h2{font-size:15px;margin:0}.small{font-size:11px;color:var(--muted)}.filters{display:flex;gap:9px;flex-wrap:wrap}.filters input{min-width:220px;flex:1}.filters select{min-width:145px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:850px}th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em;padding:11px 10px;border-bottom:1px solid var(--line)}td{padding:13px 10px;border-bottom:1px solid #1e2b3e;vertical-align:top}tr:last-child td{border-bottom:0}.rank{color:var(--muted);font-weight:800}.cve{font-weight:800;color:#8eddeb;text-decoration:none}.cve:hover{text-decoration:underline}.desc{max-width:490px;color:#d6dfeb}.meta{font-size:11px;color:var(--muted);margin-top:4px}.score{font-weight:900;font-size:14px}.sev{display:inline-block;border-radius:5px;padding:3px 7px;font-size:10px;font-weight:800;text-transform:uppercase}.critical{background:#5b1e2a;color:#ff9aaa}.high{background:#58351b;color:#ffc080}.medium{background:#55471b;color:#f5df85}.low{background:#183d36;color:#8be2bd}.kev{display:inline-flex;align-items:center;gap:5px;color:#ff9aaa;font-size:10px;font-weight:800}.tag{display:inline-block;background:#1c2b40;color:#b6c8dd;padding:3px 7px;border-radius:5px;font-size:10px;margin:2px 3px 2px 0}.empty{padding:36px;text-align:center;color:var(--muted)}.notice{border-left:3px solid var(--cyan);padding:10px 13px;background:#102235;border-radius:7px;color:#c6d6e7;font-size:12px;margin-top:14px}.sources{display:flex;gap:14px;flex-wrap:wrap}.sources a{color:#8eddeb;text-decoration:none}.sources a:hover{text-decoration:underline}.footer{color:var(--muted);font-size:11px;margin-top:17px}.error{color:#ff9aaa}.loading{opacity:.65}.bar{height:5px;background:#26374b;border-radius:9px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;background:linear-gradient(90deg,#d84e68,#ffb35f);border-radius:9px}.detail{font-size:12px;color:#aebed0;max-width:500px}.detail a{color:#8eddeb}.pill{font-size:10px;color:var(--cyan);border:1px solid #285366;padding:3px 7px;border-radius:20px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}.wrap{padding:20px 13px 40px}.panel{padding:13px}}
+@media(max-width:450px){.grid{grid-template-columns:1fr 1fr}.metric{padding:13px}.metric .num{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div class="brand"><div class="mark">⌁</div><div><div class="eyebrow">Threat intelligence · daily</div><h1>Radar de Vulnerabilidades</h1><p class="sub">As 10 CVEs mais relevantes publicadas nas últimas 24 horas</p></div></div>
+ <div class="actions"><button class="btn" id="csv">Exportar CSV</button><button class="btn primary" id="refresh">↻ Atualizar agora</button></div>
+</header>
+<div class="status"><span class="dot" id="dot"></span><span id="status">Aguardando consulta às fontes oficiais…</span><span class="pill">Janela móvel: 24h</span></div>
+<section class="grid">
+ <div class="metric"><div class="label">CVEs encontradas</div><div class="num cyan" id="total">—</div><div class="hint">Publicadas na janela selecionada</div></div>
+ <div class="metric"><div class="label">Severidade crítica</div><div class="num red" id="critical">—</div><div class="hint">CVSS 9,0 a 10,0</div></div>
+ <div class="metric"><div class="label">Severidade alta</div><div class="num orange" id="high">—</div><div class="hint">CVSS 7,0 a 8,9</div></div>
+ <div class="metric"><div class="label">Exploração confirmada (CISA KEV)</div><div class="num red" id="kev">—</div><div class="hint">Presente no catálogo de exploradas</div></div>
+</section>
+<section class="panel">
+ <div class="panel-head"><h2>Ranking de risco — Top 10</h2><span class="small" id="range">—</span></div>
+ <div class="filters">
+  <input id="search" placeholder="Buscar CVE, fabricante, produto ou descrição…">
+  <select id="severity"><option value="all">Todas as severidades</option><option value="CRITICAL">Crítica</option><option value="HIGH">Alta</option><option value="MEDIUM">Média</option><option value="LOW">Baixa</option><option value="UNKNOWN">Sem CVSS</option></select>
+  <select id="scope"><option value="all">Todos os fornecedores</option><option value="infra">Infra / Cloud</option><option value="network">Rede / Segurança</option><option value="os">SO / Plataforma</option></select>
+ </div>
+ <div class="table-wrap"><table><thead><tr><th>#</th><th>CVE / descrição</th><th>CVSS</th><th>Fabricante / produto</th><th>Exploração</th><th>Publicação</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="empty">Carregando dados das fontes oficiais…</td></tr></tbody></table></div>
+ <div class="notice"><b>Critério de priorização:</b> exploração confirmada no CISA KEV recebe prioridade máxima; em seguida, CVSS, menção a ransomware e presença de exploit público. A posição no ranking é uma pontuação de triagem deste painel, não uma classificação oficial do NIST.</div>
+</section>
+<section class="panel">
+ <div class="panel-head"><h2>Metodologia e fontes</h2><span class="small">Dados públicos · consulta via servidor</span></div>
+ <div class="sources">
+  <a href="https://nvd.nist.gov/" target="_blank" rel="noopener">NVD / NIST ↗</a>
+  <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank" rel="noopener">CISA KEV ↗</a>
+  <a href="https://www.cve.org/" target="_blank" rel="noopener">CVE.org ↗</a>
+  <a href="https://msrc.microsoft.com/update-guide" target="_blank" rel="noopener">Microsoft MSRC ↗</a>
+  <a href="https://support.broadcom.com/" target="_blank" rel="noopener">Broadcom Support ↗</a>
+ </div>
+ <p class="footer">Fontes primárias: NVD API 2.0 e catálogo JSON da CISA KEV, consultados por uma função server-side do Netlify. O painel considera CVEs publicadas na janela móvel de 24 horas e cruza os identificadores com o catálogo KEV. Avisos dos fabricantes devem ser consultados para validar versões afetadas e correções. A ausência no KEV não prova ausência de exploração.</p>
+</section>
+<div class="footer">Radar de Vulnerabilidades · Horário local do navegador · Atualização automática a cada 6 horas enquanto esta página estiver aberta. Os dados da função são armazenados em cache por alguns minutos.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let allItems=[], lastUpdate=null;
+const KEV_URL='https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
+const NVD_URL='https://services.nvd.nist.gov/rest/json/cves/2.0';
+const fmtDate=d=>new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(d);
+function metric(id,n){$(id).textContent=n}
+function pickCvss(c){
+ const m=c.metrics||{};
+ const candidates=[...(m.cvssMetricV40||[]),...(m.cvssMetricV31||[]),...(m.cvssMetricV30||[]),...(m.cvssMetricV2||[])];
+ if(!candidates.length)return {score:null,vector:'',version:''};
+ const x=candidates[0].cvssData||{};
+ return {score:typeof x.baseScore==='number'?x.baseScore:null,vector:x.vectorString||'',version:x.version||''};
+}
+function severity(s){if(s==null)return'UNKNOWN';if(s>=9)return'CRITICAL';if(s>=7)return'HIGH';if(s>=4)return'MEDIUM';return'LOW'}
+function sevLabel(s){return({CRITICAL:'Crítica',HIGH:'Alta',MEDIUM:'Média',LOW:'Baixa',UNKNOWN:'Sem CVSS'})[s]}
+function description(c){const d=(c.descriptions||[]).find(x=>x.lang==='pt-BR')||(c.descriptions||[]).find(x=>x.lang==='en')||(c.descriptions||[])[0];return d?.value||'Descrição não disponível.'}
+function products(c){
+ const out=[];
+ for(const n of (c.configurations||[])){
+  const walk=nodes=>{for(const node of nodes||[]){for(const m of node.cpeMatch||[]){const p=m.criteria?.split(':')||[];if(p.length>4){const maker=p[3].replaceAll('_',' '),prod=p[4].replaceAll('_',' ');if(maker!=='*'||prod!=='*')out.push((maker==='*'?'':maker+' ')+(prod==='*'?'':prod));}}walk(node.children)}};
+  walk(n.nodes);
+ }
+ return [...new Set(out)].slice(0,3);
+}
+function refs(c){return (c.references||[]).slice(0,5)}
+function risk(x){
+ let p=(x.score??0)*10;
+ if(x.kev)p+=45;
+ if(x.ransomware)p+=18;
+ if(x.exploit)p+=10;
+ if(x.score==null)p+=0;
+ return p;
+}
+function category(x){
+ const s=(x.vendor+' '+x.product+' '+x.desc).toLowerCase();
+ if(/cisco|fortinet|palo alto|mikrotik|juniper|firewall|vpn|router|switch|sonicwall|checkpoint/.test(s))return'network';
+ if(/windows|linux|ubuntu|red hat|debian|kernel|macos|android|ios/.test(s))return'os';
+ if(/vmware|vsphere|esxi|cloud|aws|azure|google|kubernetes|docker|veeam|backup|hypervisor|storage/.test(s))return'infra';
+ return'other';
+}
+function render(){
+ const q=$('search').value.toLowerCase(),sev=$('severity').value,scope=$('scope').value;
+ const filtered=allItems.filter(x=>(sev==='all'||x.severity===sev)&&(scope==='all'||category(x)===scope)&&(!q||(x.id+' '+x.vendor+' '+x.product+' '+x.desc).toLowerCase().includes(q)));
+ $('rows').innerHTML=filtered.length?filtered.map((x,i)=>{
+  const badge=x.severity.toLowerCase(),score=x.score==null?'—':x.score.toFixed(1);
+  const prod=x.vendor+(x.product?' · '+x.product:'');
+  const kev=x.kev?'<span class="kev">● CISA KEV</span>':'<span class="small">Não listado no KEV</span>';
+  const links=refs(x.raw).map(r=>`<a href="${r.url}" target="_blank" rel="noopener">referência</a>`).join(' · ');
+  return `<tr><td class="rank">${i+1}</td><td><a class="cve" href="https://nvd.nist.gov/vuln/detail/${x.id}" target="_blank" rel="noopener">${x.id}</a><div class="meta"><span class="sev ${badge}">${sevLabel(x.severity)}</span> ${x.ransomware?'<span class="tag">Ransomware</span>':''} ${x.exploit?'<span class="tag">Exploit público citado</span>':''}</div><div class="desc">${escapeHtml(x.desc.slice(0,340))}${x.desc.length>340?'…':''}</div><div class="meta">${links}</div></td><td><div class="score">${score}</div><div class="meta">${x.version?'CVSS '+x.version:''}</div><div class="bar"><i style="width:${x.score??0}%"></i></div></td><td><b>${escapeHtml(prod||'Produto não identificado')}</b></td><td>${kev}</td><td class="small">${fmtDate(new Date(x.published))}</td></tr>`;
+ }).join(''):'<tr><td colspan="6" class="empty">Nenhum resultado corresponde aos filtros.</td></tr>';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function load(){
+ $('refresh').disabled=true;$('refresh').textContent='Consultando…';$('dot').style.background='#ffad5c';$('status').textContent='Consultando NVD e CISA KEV pelo servidor…';$('rows').classList.add('loading');$('status').classList.remove('error');
+ try{
+  const response=await fetch('/.netlify/functions/vulnerabilities',{headers:{Accept:'application/json'},cache:'no-store'});
+  const payload=await response.json();
+  if(!response.ok)throw new Error([payload.nvdError,payload.kevError].filter(Boolean).join(' | ')||payload.error||('Erro HTTP '+response.status));
+  const nvdOk=payload.nvd?.ok,kevOk=payload.kev?.ok;
+  const nd=payload.nvd?.data||{vulnerabilities:[],totalResults:0};
+  const kd=payload.kev?.data||{vulnerabilities:[]};
+  const kevMap=new Map((kd.vulnerabilities||[]).map(v=>[v.cveID,v]));
+  const rawItems=(nd.vulnerabilities||[]).map(v=>v.cve);
+  const transformed=rawItems.map(c=>{
+   const cv=pickCvss(c),id=c.id,kv=kevMap.get(id),refs0=refs(c);
+   const exploit=refs0.some(r=>/exploit|github\.com|packetstorm|exploit-db/i.test((r.url||'')+' '+(r.tags||[]).join(' ')));
+   const prods=products(c);
+   const vendor=kv?.vendorProject||prods[0]?.split(' ')[0]||'Não identificado';
+   const product=kv?.product||prods.join(', ');
+   return {id,score:cv.score,version:cv.version,severity:severity(cv.score),desc:description(c),published:c.published,modified:c.lastModified,kev:!!kv,ransomware:kv?.knownRansomwareCampaignUse==='Known',exploit,vendor,product,raw:c};
+  });
+  allItems=transformed.sort((a,b)=>risk(b)-risk(a)||new Date(b.published)-new Date(a.published)).slice(0,10);
+  metric('total',nvdOk?(nd.totalResults??transformed.length):'—');
+  metric('critical',nvdOk?transformed.filter(x=>x.severity==='CRITICAL').length:'—');
+  metric('high',nvdOk?transformed.filter(x=>x.severity==='HIGH').length:'—');
+  metric('kev',kevOk?allItems.filter(x=>x.kev).length:'—');
+  const start=new Date(payload.window?.start||Date.now()-86400000),end=new Date(payload.window?.end||Date.now());
+  $('range').textContent=fmtDate(start)+' — '+fmtDate(end);
+  lastUpdate=new Date();
+  const notes=[];if(!nvdOk)notes.push(payload.nvd?.error||'NVD indisponível');if(!kevOk)notes.push(payload.kev?.error||'CISA KEV indisponível');
+  $('status').textContent=(notes.length?'Dados parciais · '+notes.join(' | '):'Atualizado em '+fmtDate(lastUpdate)+' · '+(nd.totalResults??transformed.length)+' CVEs retornadas pelo NVD');
+  if(!nvdOk){$('rows').innerHTML=`<tr><td colspan="6" class="empty error">NVD indisponível: ${escapeHtml(payload.nvd?.error||'erro não informado')}. ${kevOk?'A CISA KEV foi consultada, mas o catálogo não substitui a lista de novas CVEs.':''}</td></tr>`;}
+  else if(!transformed.length){$('rows').innerHTML='<tr><td colspan="6" class="empty">Nenhuma CVE foi publicada na janela móvel de 24 horas.</td></tr>';}
+  else render();
+  $('dot').style.background=notes.length?'#ffad5c':'var(--green)';
+  if(notes.length)$('status').classList.add('error');
+  $('rows').classList.remove('loading');
+ }catch(e){
+  $('status').textContent='Falha na consulta: '+e.message+' · verifique a implantação da função Netlify.';
+  $('status').classList.add('error');$('dot').style.background='var(--red)';
+  $('rows').innerHTML=`<tr><td colspan="6" class="empty error">${escapeHtml(e.message)}<br><br>Confirme se a pasta netlify/functions foi publicada junto com index.html e netlify.toml.</td></tr>`;
+ }finally{$('refresh').disabled=false;$('refresh').textContent='↻ Atualizar agora'}
+}
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('severity').addEventListener('change',render);$('scope').addEventListener('change',render);
+$('csv').addEventListener('click',()=>{
+ const head=['CVE','CVSS','Severidade','CISA KEV','Ransomware','Fabricante','Produto','Publicação','Descrição','NVD URL'];
+ const rows=allItems.map(x=>[x.id,x.score??'',sevLabel(x.severity),x.kev?'Sim':'Não',x.ransomware?'Sim':'Não',x.vendor,x.product,x.published,x.desc,'https://nvd.nist.gov/vuln/detail/'+x.id]);
+ const csv=[head,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='radar-vulnerabilidades.csv';a.click();URL.revokeObjectURL(a.href);
+});
+load();setInterval(load,6*60*60*1000);
+</script>
+</body></html>
